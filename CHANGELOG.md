@@ -1,105 +1,71 @@
-# Changelog
+# Журнал изменений
 
-- 2026-11-28: закреплён CI audit runner `ubuntu-24.04`, для которого actions/python-versions публикует закреплённый Python `3.13.7`. Версия Python, продуктовая ОС, модель, prompts, locks и зависимости сохранены. Локальные YAML/diff-проверки выполнены; GitHub CI имеет статус `DEFERRED_BY_USER` до восстановления недельного лимита, новый remote green не заявляется.
+- 2026-11-28 — для проверки исходников в GitHub Actions закреплён образ Ubuntu 24.04 с доступной версией Python 3.13.7. Проверки GitHub Actions отложены до восстановления лимита.
 
-- 2026-11-28: добавлены ссылка README на карточку Advance Provider в энциклопедии AELEV, локальная карта DOCUMENTATION.md и постоянное правило в AGENTS.md. Собственные документы выпуска остаются нормативным и эксплуатационным источником; зеркало привязано к исходному commit и не является зависимостью сборки или работы. SPEC, руководства, ADR, схемы и locks сохранены. Оценка до правки — 3–5 минут на навигацию и проверку ссылок.
+- 2026-11-29 — в README добавлена диаграмма обработки запроса на анализ от проверки готовности до возврата проверенного результата.
 
-- 2026-11-28: keep generated Graphify graphs, query memory and caches local
-  under ignored `graphify-out/`; no runtime, model or contract change.
+- 2026-11-29 — маршрут анализа материалов сайта перенесён на `POST /v1/analyze`. Клиент DRP и образ провайдера обновляются согласованно.
 
-- 2026-11-24: removed the new semantic-v2 2048-character restriction from
-  current-document and activity-evidence URLs so existing owner-collected URLs
-  remain accepted. The existing 1 MiB input/output envelope budgets still apply;
-  feedback URLs remain bounded to 2048. No URL truncation, document omission,
-  model/lock, TLS or dependency change. This unreleased correction retains the
-  neutral semantic-v2 descriptor digest; previous source/image review pins do
-  not qualify the corrected image.
+- 2026-11-29 — добавлен список HTTP-маршрутов и ответов в спецификации. Из `INDEX.md` доступна прямая ссылка на таблицу.
 
-- 2026-11-24: site-relevance semantic contract v2 distinguishes ACTIVE, CLOSED
-  and UNKNOWN site activity from thematic relevance. Confirmed CLOSED requires
-  REJECT, UNKNOWN requires REVIEW, and ACCEPT requires ACTIVE plus a policy
-  match; contradictory outputs are rejected, never relabeled. Literal activity
-  evidence binds only current owner documents. Optional owner-approved feedback
-  is scoped to the exact PMS policy ref and bounded to four cases/32 KiB;
-  examples never become evidence or override a current decision. The opaque
-  envelope remains version1 and model, reasoning, dependencies, TLS and queue
-  ownership are unchanged. Offline contract checks are separate from real-model
-  quality, new-image security and owner admission. Current source/lock security
-  pins and a separate source-review record follow this change; historical image
-  evidence remains unchanged and independent semantic peer review is pending.
+- 2026-11-29 — приведены к единому контракту `/healthz` и `/readyz`. Штатный клиент проверяет хеш выпуска и свежесть по заголовку готовности `/readyz`. Маршрут `/v1/status` удалён.
 
-- 2026-11-24: replaced the identity-agent delivery receiver with explicit owner-managed `pem-files-v1` and the existing ADR-0166 full-set lifecycle report. Exact peer mTLS, key/chain/purpose checks, hot reload and session trust remain. Owner settings/report IDs are explicit, with no global filename, issuer access, new dependency, model/prompt or opaque contract change. Real-TLS fixtures cover lifecycle failures and rotation; new source/image security admission remains separate.
+- 2026-11-28 — уточнено, чем подтверждаются допуск провайдера для выбранной политики, обработка одного задания и подключение по mTLS в рабочей среде.
 
-## Unreleased
+- 2026-11-28 — добавлен обязательный `INDEX.md` со ссылками на профильные документы. Требования к навигации, проверке перед коммитом, RMS и Graphify закреплены в `AGENTS.md`.
 
-- Verified signed v0.1.5: exact tag identity, per-platform SLSA/SPDX, both
-  native security profiles and one actual real-material mTLS request. Recorded
-  source/output hashes, unchanged inference baseline, unavailable historical
-  raw paths, limited replay scope and open owner/identity/physical gates.
+- 2026-11-28 — восстановлена ручная формулировка в `README.md`. В `AGENTS.md` закреплено правило отдельного согласования изменений ручных правок пользователя.
 
-- Candidate 0.1.5 binds every HTTP dispatch to the actual current handshake
-  context. Replacing CA/SVID blocks old keep-alive sessions before inference,
-  with fresh connections accepted without a listener restart. Regression tests
-  reproduce the old failure and cover TLS 1.3 HRR/GC/renewal.
-- Refresh exact source/gate security bindings and require compromised CA roots
-  absent from system and certifi bundles; retain raw findings and existing
-  CVE-specific conditions. Model, prompt, opaque descriptor and locks are unchanged.
-- Initialize the private TLS mount as UID/GID 10001, mode 0700, and verify the
-  first empty volume can prepare its own material without root or capabilities.
-  New signed-image, semantic-quality and owner-deployment admission remain open.
+- 2026-11-28 — принята сокращённая инструкция `site-relevance-v2`. В парной проверке на одном архивном сайте и девяти контрольных случаях совпали решение и состояние сайта в 10 из 10 пар. Все ответы прошли проверку структуры и цитат. Расход входных токенов снизился с 11 170 до 8 140 на этом наборе.
 
-- Verified signed v0.1.4: both native security profiles, Linux TLS tests and
-  one selected real-material live request. Retained the staging/cleanup
-  discrepancies and reconciled cleanup without repeating successful inference.
-- Require exact client/server SPIFFE identities and fresh SPIRE delivery for
-  production mTLS. Reload leaf and CA generations for new connections, block
-  stale or withdrawn material and retain the existing model/dependency locks.
-  Certificate inspection uses bounded in-memory OpenSSL handshakes, without
-  network access, a new dependency or a private Python certificate parser.
-- Verified signed v0.1.3 on both native architectures against the reviewed
-  runtime profile, and reviewed four actual mTLS inference responses from the
-  frozen real-queue corpus. Raw CVEs remain recorded; functional-owner scope,
-  permanent identities and deployed worker admission remain separate.
-- Added source/lock/gate-bound CVE applicability evidence for the restricted
-  provider entrypoint. Raw findings remain visible; unknown HIGH/CRITICAL,
-  changed reviewed code/dependencies and missing controls block admission.
-- Release signing now requires the exact main source audit and a native amd64
-  scan of the published digest followed by the scoped security gate. Runtime
-  profile evidence is retained as a release-workflow artifact.
-- Added an immutable-image runtime probe and CI receipt for both Python
-  environments, absent build tools/SQLite, MiniZip and systemd-homed. It runs
-  without network or credentials and does not claim complete CVE admission.
-- Removed the unused distribution SQLite library from runtime after a dry-run
-  proved it has no dependent package removals. The provider exposes no SQL;
-  functional-owner storage, queues and application locks are unaffected.
-- Release builds refresh the OS-update stage instead of reusing its cache;
-  image builds assert build tools are absent from both Python environments.
-- Isolated the runtime from the Poetry builder after exact-image scanning
-  found vulnerable build-only tools in the published image. The Python/OS and
-  application dependency locks are unchanged; global and virtualenv installers
-  are removed from the runtime. Distribution vulnerability admission remains open.
-- Recorded the exact v0.1.2 image's native mTLS replay of the frozen four-case
-  real-queue corpus after the bounded-capacity correction. Source, signature,
-  platform attestations and raw request/response hashes are bound in the report;
-  image security scanning and functional-owner admission remain separate gates.
-- Return bounded HTTP 503 `PROVIDER_BUSY` for overlapping inference rather than
-  queueing behind the active upstream call. HTTP and timeout tests prove a busy
-  request makes no second API call and failures release provider capacity.
-- Recorded exact v0.1.1 signature, SBOM/provenance and native arm64 mTLS replay
-  of four real-queue cases: ACCEPT, two REJECT and withheld-evidence REVIEW.
-- Fixed false-positive Docker health: a placeholder credential could previously
-  return HTTP 503 while its listening TCP port made the image healthy. The
-  non-billable health CLI now checks serving-process inference readiness.
-- CI runs the runtime image without a network or real key and requires Docker
-  unhealthy together with HTTP 503 for the repository placeholder.
-- Recorded exact v0.1.0 signature, native arm64 mTLS and real-queue evaluation
-  evidence, including a preserved conservative REVIEW fixture discrepancy.
-  Owner production admission remains a separate deployment gate.
-- Recomputed prompt, execution and neutral release digests after canonical
-  single-newline file normalization.
-- Created an independent OpenAI Responses API provider for the opaque Advance
-  Screening `SITE_RELEVANCE` contract.
-- Added an immutable provider lock, digest-pinned prompt, neutral release
-  descriptor, strict structured output and bounded failures.
-- Added a separate ignored API-key placeholder, mutual-TLS server defaults,
-  offline tests and a non-root multi-stage image.
+- 2026-11-28 — описание и инструкции по запуску провайдера приведены к нейтральным терминам. Поставщик и модель определяются профилем исполнения выпуска.
+
+- 2026-11-28 — удалено дублирующее оглавление `DOCUMENTATION.md`. Ссылка на энциклопедию и настройка проверки перед коммитом перенесены в `AGENTS.md`.
+
+- 2026-11-28 — документация переведена на русский язык. В `AGENTS.md` закреплено, где сохраняются английские имена и технические термины.
+
+- 2026-11-28 — абзацы Markdown приведены к одной физической строке. Правило закреплено в `AGENTS.md`.
+
+- 2026-11-28 — добавлена локальная проверка перед коммитом для обновления графа Graphify и синхронизации хранилища RMS `AELEVAdvanceScreeningProvider`.
+
+- 2026-11-28 — руководство пользователя описывает запуск отдельного контейнера, первый запрос, подключение приложения и диагностику ошибок. Настройка сетевого размещения и история выпусков доступны по ссылкам.
+
+- 2026-11-28 — README приведён к общему формату AELEV. Ссылки на документы и история выпусков доступны в профильных файлах.
+
+- 2026-11-28 — добавлены ссылка из `README.md` на карточку провайдера Advance Screening в энциклопедии AELEV, оглавление `DOCUMENTATION.md` и постоянное правило в `AGENTS.md`. Нормативные требования и порядок работы задают собственные документы выпуска. Зеркало привязано к коммиту исходников. Сборка и работа компонента независимы от зеркала. Сохранены спецификация, руководства, ADR, схемы и файлы закреплённых версий. Оценка до правки составляла 3–5 минут на навигацию и проверку ссылок.
+
+- 2026-11-28 — сгенерированные графы Graphify, память запросов и кеши хранятся локально в исключённом из Git каталоге `graphify-out/`. Поведение при исполнении, модель и контракт сохранены.
+
+- 2026-11-24 — снято новое ограничение семантической версии 2 в 2048 символов для URL текущих документов и доказательств активности. Ранее собранные владельцем URL остаются допустимыми. Действует общий предел в 1 МиБ для каждой оболочки запроса и ответа. Для URL обратной связи сохраняется предел в 2048 символов. URL и документы сохраняются полностью. Модель, закреплённые параметры, TLS и зависимости сохранены. Исправление ещё не выпущено и сохраняет хеш нейтрального дескриптора семантической версии 2. Для исправленного образа требуется новая проверка исходников и образа.
+
+- 2026-11-24 — семантический контракт `site-relevance` версии 2 различает состояния `ACTIVE`, `CLOSED` и `UNKNOWN` отдельно от тематической релевантности. Подтверждённое закрытие требует `REJECT`, неизвестное состояние требует `REVIEW`, а для `ACCEPT` нужны `ACTIVE` и совпадение с политикой. Противоречивые результаты отклоняются без замены меток. Дословные цитаты привязаны к текущим документам владельца. Необязательная обратная связь утверждается владельцем для точной ссылки PMS на политику и ограничивается четырьмя примерами и 32 КиБ. Примеры не служат доказательством и не переопределяют текущее решение. Непрозрачная оболочка сохраняет версию 1. Сохраняются модель, уровень рассуждения, зависимости, TLS и ответственность владельца за очередь. Проверки контракта без внешних вызовов, качество реальной модели, безопасность нового образа и допуск владельца подтверждаются отдельно. Обновлены ссылки на проверенные версии исходников и файлов закрепления. Проверка исходников описана отдельно. Исторические подтверждения для образов сохранены, независимая проверка семантики ещё не завершена.
+
+- 2026-11-24 — вместо приёмника от агента удостоверений используется явный комплект `pem-files-v1` под управлением владельца и существующий сводный отчёт жизненного цикла ADR-0166. Сохранены mTLS с точной идентификацией другой стороны, проверки ключа, цепочки и назначения, применение обновлений без перезапуска и проверка доверия сеансов. Владелец явно задаёт настройки и идентификаторы отчёта. Общее имя файла, доступ к центру выдачи и новые зависимости не требуются. Модель, инструкции и непрозрачный контракт сохранены. Тесты на реальных соединениях TLS охватывают ошибки жизненного цикла и замену сертификатов. Допуск безопасности для новых исходников и образа проходит отдельно.
+
+## Ещё не выпущено
+
+- Проверен подписанный v0.1.5. Сверены точный тег, подтверждения SLSA и SPDX для каждой платформы, оба профиля безопасности на нативных архитектурах и один запрос mTLS на реальных материалах. Зафиксированы хеши исходников и результата, сохранение исходного поведения вычислений, недоступность исторических путей к исходным материалам, ограниченный охват повторной проверки и открытые условия допуска владельца, удостоверений и размещения на отдельных машинах.
+
+- В кандидатной версии 0.1.5 каждый запрос HTTP связан с фактическим контекстом рукопожатия. После замены CA или SVID запросы по старым постоянным соединениям блокируются до вычислений. Новые соединения принимаются без перезапуска сетевого обработчика. Регрессионные тесты воспроизводят прежнюю ошибку и охватывают TLS 1.3, HRR, сборку мусора и обновление удостоверений.
+- Обновлена привязка проверок безопасности к точным исходникам и условиям допуска. Проверяется отсутствие скомпрометированных корневых сертификатов CA в системном наборе и наборе `certifi`. Сохранены исходные результаты и действующие условия по отдельным CVE. Модель, инструкции, непрозрачный дескриптор и закреплённые версии сохранены.
+- Закрытый каталог TLS инициализируется с `UID/GID 10001` и правами `0700`. Проверено, что пустой том может подготовить собственные материалы без прав `root` и дополнительных возможностей ядра. Допуск нового подписанного образа, семантическое качество и развёртывание владельцем ещё требуют проверки.
+
+- Проверен подписанный v0.1.4. Подтверждены оба профиля безопасности на нативных архитектурах, тесты TLS в Linux и один выбранный запрос на реальных материалах. Расхождения при подготовке среды и очистке сохранены в отчёте. Очистка завершена без повторения успешного запроса.
+- Для mTLS в рабочей среде потребовались точные идентификаторы SPIFFE клиента и сервера и актуальная доставка от SPIRE. Новые соединения получают обновлённые поколения конечных сертификатов и сертификатов центра. Просроченные или отозванные материалы блокируют работу. Закреплённые модель и зависимости сохранены. Проверка сертификатов использует ограниченные рукопожатия OpenSSL в памяти без сетевого доступа, новых зависимостей и закрытого анализатора сертификатов Python.
+- Проверен подписанный v0.1.3 на обеих нативных архитектурах по утверждённому профилю исполнения. Рассмотрены четыре ответа на запросы mTLS из зафиксированного набора реальной очереди. Исходные результаты по CVE сохранены. Область допуска функционального владельца, постоянные удостоверения и допуск развёрнутого обработчика подтверждаются отдельно.
+- Добавлены обоснования применимости CVE к ограниченной точке входа провайдера с привязкой к исходникам, закреплённым версиям и проверке допуска. Исходные результаты остаются доступными. Неизвестные результаты уровня `HIGH` или `CRITICAL`, изменение проверенных исходников или зависимостей и отсутствие защитных мер блокируют допуск.
+- Для подписи выпуска требуются аудит точной версии исходников ветки `main` и сканирование опубликованного образа `amd64` по его хешу на нативной архитектуре. Затем выполняется проверка безопасности для заданной области. Подтверждение профиля исполнения хранится как артефакт процесса выпуска.
+- Добавлены проверка точного неизменяемого образа и отчёт CI по обеим средам Python. Проверяется отсутствие инструментов сборки, SQLite, MiniZip и `systemd-homed`. Проверка проходит без сети и учётных данных. Полный допуск по CVE подтверждается отдельно.
+- Неиспользуемая библиотека SQLite из дистрибутива удалена из рабочего образа после пробного запуска, который показал, что зависимые пакеты не удаляются. Провайдер не предоставляет SQL. Хранилище и очереди функционального владельца и закреплённые зависимости приложения сохранены.
+- При сборке выпуска этап обновления операционной системы выполняется заново. Проверяется отсутствие инструментов сборки в обеих средах Python образа.
+- Рабочая среда отделена от сборки с Poetry после того, как проверка точного образа обнаружила в опубликованной версии уязвимые инструменты сборки. Закреплённые версии Python, операционной системы и зависимостей приложения сохранены. Установщики исключены из системной и виртуальной сред. Допуск по уязвимостям дистрибутива ещё не завершён.
+- Зафиксировано повторное выполнение четырёх случаев из зафиксированного набора реальной очереди по mTLS на точном образе v0.1.2 и нативной архитектуре после исправления ограничения одновременных вычислений. В отчёте связаны исходники, подпись, подтверждения для платформ, хеши исходных запросов и ответов. Сканирование безопасности образа и допуск функционального владельца подтверждаются отдельно.
+- При одновременном вычислении сервис возвращает ограниченный ответ HTTP 503 `PROVIDER_BUSY` вместо ожидания за активным внешним вызовом. Тесты HTTP и сроков ожидания подтверждают, что лишний запрос к API не выполняется, а сбой освобождает место для следующих вычислений.
+- Зафиксированы подпись точного v0.1.1, ведомость компонентов (SBOM), подтверждение происхождения и повторная проверка по mTLS на нативной архитектуре `arm64`. Четыре случая из реальной очереди дали один `ACCEPT`, два `REJECT` и один `REVIEW` при скрытых доказательствах.
+- Исправлена ложная готовность Docker. При ключе-заполнителе сервис мог возвращать HTTP 503, хотя проверка открытого TCP-порта считала его готовым. Команда проверки теперь проверяет готовность вычислений в обслуживающем процессе без платного вызова.
+- В CI рабочий образ запускается без сети и действующего ключа. Для заполнителя из репозитория проверяются состояние `unhealthy` в Docker и ответ HTTP 503.
+- Зафиксированы подпись точного v0.1.0, ведомость компонентов (SBOM), подтверждение происхождения и оценка на реальной очереди по mTLS на нативной архитектуре `arm64`. В отчёте сохранено расхождение, при котором результат `REVIEW` оказался осторожнее ожидаемого тестовым примером. Допуск владельца в рабочую среду подтверждается при отдельном развёртывании.
+- Пересчитаны хеши инструкций, конфигурации исполнения и нейтрального выпуска после приведения файлов к одному завершающему переводу строки.
+- Создан независимый провайдер OpenAI Responses API для непрозрачного контракта `SITE_RELEVANCE` этапа Advance Screening.
+- Добавлены неизменяемый файл закреплённых параметров провайдера, инструкции, закреплённые по хешу, нейтральный дескриптор выпуска, строгий структурированный ответ и ограничения на ответы при сбоях.
+- Добавлены отдельный ключ-заполнитель вне Git, настройки сервера с взаимным TLS по умолчанию, тесты без внешних вызовов и многоэтапный образ без прав `root`.

@@ -1,12 +1,9 @@
-# Tasks
+# Задачи
 
-- [x] Make blocked inference unhealthy and prove it in a networkless Docker CI test.
-- [x] Supply a provider-specific OpenAI API key outside Git.
-- [x] Publish and verify a signed multi-platform image with SBOM and provenance.
-- [x] Run bounded `SITE_RELEVANCE` evaluation using real queue material and record
-  the observed acceptance, rejection, review and fixture discrepancy in
-  [provider-release-v0.1.3-20261111.md](docs/audit/provider-release-v0.1.3-20261111.md).
-- [ ] Complete functional-owner policy-scope admission and deployed worker E2E.
-- [x] Verify both native v0.1.3 images against raw scans and the restricted
-  reviewed execution profile; see [exact release](docs/audit/provider-release-v0.1.3-20261111.md).
-- [ ] Exercise the exact image with production mTLS identities.
+- [x] Отражать заблокированные вычисления в состоянии неготовности контейнера и подтвердить это тестом Docker без сети в CI.
+- [x] Подготовить для провайдера отдельный ключ доступа к вычислительному API и хранить его вне Git.
+- [x] Опубликовать и проверить подписанный образ для нескольких архитектур с ведомостью компонентов (SBOM) и подтверждением происхождения.
+- [x] Провести ограниченную проверку `SITE_RELEVANCE` на материалах из реальной очереди и зафиксировать принятие, отклонение, отправку на проверку и расхождение с тестовым примером. [Отчёт о выпуске v0.1.3](https://github.com/sapogov1978/AELEV-advance-screening-provider/blob/e20f102cc725999189f68830bc7f107c581616cf/docs/audit/provider-release-v0.1.3-20261111.md)
+- [ ] Утвердить конкретный образ для выбранной версии политики Advance Screening (`policy_ref`) в `owner-admission.json`. При общей паузе обработать одно выбранное задание, проверить сохранённое решение и подтверждение Kafka, если результат подлежит публикации. [Контракт допуска](https://github.com/sapogov1978/AELEV-discovery-research-platform/blob/main/docs/api/model-compute.md#владельческий-допуск)
+- [x] Проверить оба нативных образа v0.1.3 по исходным результатам сканирования и утверждённому ограниченному профилю исполнения. [Отчёт о выпуске v0.1.3](https://github.com/sapogov1978/AELEV-advance-screening-provider/blob/e20f102cc725999189f68830bc7f107c581616cf/docs/audit/provider-release-v0.1.3-20261111.md)
+- [ ] С развёрнутого Advance Screening проверить подключение к выбранному подписанному образу провайдера с рабочими сертификатами mTLS клиента и сервера. Зафиксировать хеш запущенного образа, адрес провайдера, успешный ответ `/readyz` и ожидаемый хеш дескриптора выпуска в заголовке готовности. [Требования к сертификатам](docs/adr/0003-owner-managed-mtls-lifecycle.md)

@@ -4,7 +4,7 @@
   "provider": "openai",
   "selected_at": "2026-11-09",
   "selection_policy": "OPERATOR_APPROVED_OPAQUE_REMOTE_API",
-  "execution_ref": "openai-responses@sha256:bf44152411a332cf68ae253b35595dc3f2d0a67aedac40509b065909922e911d",
+  "execution_ref": "openai-responses@sha256:f14dcd0ee1b7ca77d662c07c4f08d86a3f9c00d3eaa3876c6c11e8c4ae4bb3f6",
   "api": {
     "endpoint": "https://api.openai.com/v1/responses",
     "model": "gpt-6.1-sol",
@@ -12,7 +12,7 @@
     "max_output_tokens": 8192,
     "store": false,
     "prompt_profile": "site-relevance-v2",
-    "prompt_sha256": "88ce6466263fae5de9818abd0aaaabd2ecf135141197f173c5151d173dcbe6d4"
+    "prompt_sha256": "59ed7fcc75f4d3d342ab68fb4d2c050807e640d0606e72e310bf2d2b83f767b7"
   },
   "transport": {
     "mode": "direct-https",

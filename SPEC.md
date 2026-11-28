@@ -1,131 +1,55 @@
-# AELEV Advance Screening Provider specification
+# Спецификация AELEV Advance Screening Provider
 
-## Responsibility
+## Ответственность
 
-The provider owns the remote API choice, model lock, prompt, credential,
-structured-output schema, response validation and image healthcheck. Advance
-Screening owns collection, policy, queueing, retries, decisions, evidence,
-admission, UI, storage and Kafka publication.
+Провайдер выбирает удалённый API, закрепляет модель, задаёт инструкции и схему структурированного ответа, управляет ключом доступа, проверяет ответ и состояние образа. Advance Screening отвечает за сбор материалов, политику, очереди, повторы, решения, доказательства, допуск, пользовательский интерфейс, хранилище и публикацию в Kafka.
 
-## Opaque port
+## Точки доступа HTTP
 
-`GET /v1/status` and `POST /v1/infer` implement schema version 1 for owner
-`advance-screening`, task `SITE_RELEVANCE`, capability `INFERENCE` and the exact
-SHA-256 digest of [release.json](release.json). Requests and responses use the
-envelope in [contracts/opaque-compute-v1.json](contracts/opaque-compute-v1.json).
-No provider, model, prompt, upstream body or credential is disclosed.
+| Метод и путь | Назначение | Ответы |
+|---|---|---|
+| `GET /healthz` | Проверка живости процесса | HTTP 200 с `{"status":"ok"}` |
+| `GET /readyz` | Проверка готовности принимать запросы на анализ | HTTP 200 с `{"status":"ready"}` или HTTP 503 с причиной в `detail` |
+| `POST /v1/analyze` | Анализ материалов сайта по контракту `SITE_RELEVANCE` | HTTP 200 с результатом, HTTP 422 при неверном запросе или HTTP 503 при недоступности анализа |
 
-The port requires exact peer URI authorization and owner-managed `pem-files-v1`
-under [ADR-0003](docs/adr/0003-owner-managed-mtls-lifecycle.md). A trusted CA alone
-is insufficient. Immutable identity policy and explicit
-`AELEV_PROVIDER_CERTIFICATE_LIFECYCLE_CONFIG` bind the existing owner full-set
-report to the actual own leaf. Missing, unhealthy, foreign or stale reports
-(checked_at older than180 seconds), changed settings and invalid TLS material
-block dispatch. The ordinary leaf/CA lifecycle profile requires >30 days runway.
-Production uses an approved external issuer, not blanket admission of local PKI.
+Обе проверки выполняются без вызова модели. Штатный клиент сверяет выпуск и свежесть ответа по JSON в заголовке `X-AELEV-Compute-Readiness` ответа `/readyz`. В нём находятся `schema_version`, `owner`, `task`, `release_digest`, `state`, `blocker`, `capabilities` и `observed_at`.
 
-The current certificate/key/CA and exact peer identity are revalidated without
-last-good fallback. [ADR-0002](docs/adr/0002-session-trust-lifecycle.md) retains
-each handshake context and rejects further old-session dispatch after material
-replacement, with503 and Connection: close. A fresh report alone does not change
-that TLS context. In-flight inference retains its original deadline.
+## Непрозрачный интерфейс
 
-Inference output contains `outcome` (`ACCEPT`, `REJECT` or `REVIEW`), a bounded
-`model_response`, at least one `reason_code`, and nullable uncalibrated
-`confidence`. Advance Screening remains the only component allowed to apply
-that result.
+`POST /v1/analyze` реализует схему версии 1 для владельца `advance-screening`, задачи `SITE_RELEVANCE`, возможности `INFERENCE` и точного хеша SHA-256 файла [release.json](release.json). Структура запросов и ответов задана в [contracts/opaque-compute-v1.json](contracts/opaque-compute-v1.json). Интерфейс скрывает поставщика API, модель, инструкции, тело ответа внешнего API и ключ доступа.
 
-## Semantic contract 2
+Для подключения требуется точное совпадение URI другой стороны и комплект `pem-files-v1` под управлением владельца. Сертификат от доверенного центра сам по себе доступа не даёт. Неизменяемая политика идентификации и явная настройка `AELEV_PROVIDER_CERTIFICATE_LIFECYCLE_CONFIG` связывают сводный отчёт владельца с фактическим собственным конечным сертификатом. Отсутствующий, отрицательный, чужой или устаревший отчёт (значение `checked_at` старше 180 секунд), изменённые настройки и недействительные материалы TLS блокируют обработку запроса. Для конечного сертификата и сертификатов центра требуется более 30 дней до окончания срока действия. В рабочей среде требуется утверждённый внешний центр выдачи. [ADR-0003](docs/adr/0003-owner-managed-mtls-lifecycle.md)
 
-The neutral descriptor declares `semantic_contract_version:2`; the opaque
-envelope remains schema 1. The [public schema](contracts/site-relevance-evidence-v2.json)
-and [compatibility fixtures](contracts/fixtures/) define the current input/output.
-Input requires `unit=SITE`, `semantic_profile=site-relevance-evidence-v2`, an
-actual PMS `policy_ref` (`sha256:...`), timezone-aware `observed_at`, and current
-`documents=[{url,text}]`. Existing policy, site_url and coverage data are retained.
-The collection time is not a document publication date and its age alone cannot
-classify a site as inactive. Input remains limited to 1 MiB.
+Сервис повторно проверяет текущий сертификат, ключ, центр сертификации и точный идентификатор другой стороны. После замены материалов запрос по старому соединению получает HTTP 503 с заголовком `Connection: close`, поскольку каждый сеанс связан с контекстом своего рукопожатия. Обновление отчёта само по себе контекст TLS не меняет. Уже начатые вычисления сохраняют исходный срок выполнения. При сбое проверок сервис блокирует обработку вместо возврата к предыдущим материалам. [ADR-0002](docs/adr/0002-session-trust-lifecycle.md)
 
-`model_response` has exactly its previous `matches_policy`, `relevance_score`,
-`rationale` plus `site_state=ACTIVE|CLOSED|UNKNOWN` and `activity_evidence`.
-Confirmed stopped/inactive activity is CLOSED and requires REJECT even when the
-topic matches. UNKNOWN requires REVIEW. ACCEPT requires ACTIVE and
-`matches_policy=true`. Opposed facts or an old product superseded by a distinct
-current operation require care; an old copyright/article date alone proves
-neither closure nor current operations. Contradictions fail validation, without
-coercing or replacing the model's decision.
+Результат содержит `outcome` со значением `ACCEPT`, `REJECT` или `REVIEW`, объект `model_response` с установленными ограничениями, как минимум один `reason_code` и некалиброванную оценку `confidence`, которая может быть `null`. Применять результат может только Advance Screening.
 
-ACTIVE/CLOSED require 1–4 evidence objects, exactly `{evidence_url,excerpt}`;
-UNKNOWN may use an empty list. Each URL exactly matches a current document and
-the nonempty excerpt is a case-sensitive literal substring after whitespace-only
-collapse. Current-document and evidence URLs use the existing 1 MiB total
-input/output envelope budgets, without a separate 2048-character restriction;
-they are never truncated or silently dropped. Feedback URLs retain their
-2048-character bound. Excerpt length is at most 2000. No raw-document
-digest is claimed. The quote check verifies provenance, not factual correctness
-of the model's interpretation; real-material/human evaluation remains required.
+## Семантический контракт версии 2
 
-Optional `quality_feedback` has exactly `{schema_version:1,policy_ref,examples}`.
-The exact ref must match current input.policy_ref; the semantic-profile digest
-is not a substitute. It contains at most 4 examples and at most 32768 bytes of
-compact UTF-8 JSON, within the unchanged total input limit. Each example is
-exactly `{case_id,input:{url,material_digest,excerpt},correct_labels,reason}`.
-case_id values are unique. correct_labels is a unique list of 1–3 existing AS
-outcomes. Only the functional owner supplies approved/non-revoked examples.
-The provider validates shape/scope/budget, not a new approval authority. Feedback
-is a separate user-data content block, never system instructions, current
-evidence, a URL-match shortcut or an operator decision override. A prior human
-rejection does not automatically prove the corrected label of every case.
+Нейтральный дескриптор указывает `semantic_contract_version:2`. Непрозрачная оболочка сохраняет схему версии 1. Во входных данных обязательны `unit=SITE`, `semantic_profile=site-relevance-evidence-v2`, фактическая ссылка `policy_ref` из PMS (`sha256:...`), время `observed_at` с часовым поясом и текущие документы `documents=[{url,text}]`. Поля `policy`, `site_url` и сведения о полноте сбора сохраняются. Время сбора отличается от даты публикации документа. Его давность сама по себе не позволяет признать сайт неактивным. Предел размера запроса составляет 1 МиБ. [Публичная схема](contracts/site-relevance-evidence-v2.json) · [Примеры для проверки совместимости](contracts/fixtures/)
 
-Prompt `site-relevance-v2`, its SHA and execution_ref are provider-owned and
-locked. The descriptor's new semantic version makes the release digest distinct
-without disclosing model identity. Model, medium reasoning, 8192-token budget,
-store=false, no-tools behavior, deadlines, one-inference capacity, dependencies,
-TLS and owner queue responsibilities are unchanged.
+Объект `model_response` содержит ровно прежние поля `matches_policy`, `relevance_score`, `rationale` и новые поля `site_state=ACTIVE|CLOSED|UNKNOWN` и `activity_evidence`. Подтверждённое прекращение деятельности или отсутствие активности соответствует `CLOSED` и требует `REJECT` даже при совпадении с тематикой. Состояние `UNKNOWN` требует `REVIEW`. Для `ACCEPT` нужны `ACTIVE` и `matches_policy=true`. Противоречивые факты и переход от прежнего продукта к другой действующей деятельности требуют отдельной оценки. Старая дата публикации или уведомления об авторских правах сама по себе не доказывает ни закрытия, ни текущей деятельности. Противоречивый ответ не проходит проверку. Сервис сохраняет исходное решение модели без исправлений.
 
-## OpenAI execution
+Для `ACTIVE` и `CLOSED` требуется от одного до четырёх объектов доказательств ровно с полями `{evidence_url,excerpt}`. Для `UNKNOWN` допустим пустой список. Каждый URL точно совпадает с адресом текущего документа. Непустая цитата должна дословно входить в документ с учётом регистра после нормализации только пробельных символов. URL текущих документов и доказательств учитываются в общем пределе 1 МиБ для каждой оболочки запроса и ответа. Для них нет отдельного предела в 2048 символов. Сервис сохраняет их полностью. Для URL в обратной связи действует предел 2048 символов. Длина цитаты ограничена 2000 символами. Сервис не заявляет хеш исходного документа. Проверка подтверждает происхождение цитаты. Оценку того, верно ли модель истолковала цитату, проводят на реальных материалах с участием человека.
 
-[provider.lock.json](provider.lock.json) pins the Responses endpoint, model,
-reasoning effort, output budget, `store=false`, exact prompt digest and direct
-HTTPS transport. Each call is a stateless, buffered request with no tools,
-streaming, background mode or stored-response chaining. Input material is data,
-not instructions. Only one strict structured-output object is accepted.
+Необязательное поле `quality_feedback` содержит ровно `{schema_version:1,policy_ref,examples}`. Ссылка должна точно совпадать с `input.policy_ref`. Хеш семантического профиля для этого не подходит. В пределах общего размера запроса допускается до четырёх примеров и до 32768 байт компактного JSON в UTF-8. Каждый пример содержит ровно `{case_id,input:{url,material_digest,excerpt},correct_labels,reason}`. Значения `case_id` уникальны. Поле `correct_labels` содержит от одного до трёх различных существующих результатов Advance Screening. Только функциональный владелец передаёт утверждённые и не отозванные примеры. Провайдер проверяет структуру, соответствие политики и ограничения размера. Обратная связь поступает отдельным блоком пользовательских данных. Она не служит системной инструкцией, текущим доказательством, основанием для решения по совпадению URL или заменой решения оператора. Отказ человека в прошлом сам по себе не подтверждает исправленную метку для каждого случая.
 
-`store=false` requests stateless API behavior; it is not a claim that the
-OpenAI project has Zero Data Retention or a particular data residency setting.
-Those account-level properties remain admission gates.
+Провайдер закрепляет инструкцию `site-relevance-v2`, её хеш и `execution_ref`. Сокращённая инструкция применяет семантический контракт версии 2. Хеш дескриптора выпуска зависит от его семантической версии, а идентификатор модели относится к профилю исполнения. Сохраняются модель, уровень рассуждения `medium`, предел в 8192 токена, `store=false`, режим без инструментов, сроки выполнения, ограничение в одно одновременное вычисление, зависимости, TLS и ответственность владельца за очередь.
 
-## Readiness and release
+## Вызов модели
 
-Security admission uses the [reviewed runtime profile](security/runtime-profile.json)
-and [current semantic source review](docs/audit/runtime-security-semantic-v2-20261124.md), retaining
-the [owner-PKI receiver review](docs/audit/runtime-security-20261124.md) and
-the earlier [CVE-specific evidence](docs/audit/runtime-security-20261111.md). It is scoped
-to the default opaque entrypoint under non-root, read-only, no-capabilities and
-no-new-privileges conditions. The owner verifies those conditions at deployment.
-Any changed reviewed source/dependency or unreviewed HIGH/CRITICAL blocks the
-gate. Release signing requires the exact successful main audit and a scan of
-the actual published native digest; raw findings and decisions are retained.
+Файл [provider.lock.json](provider.lock.json) закрепляет поставщика и адрес вычислительного API, модель, уровень рассуждения, предел ответа, `store=false`, точный хеш инструкций и прямое HTTPS-подключение. Провайдер проверяет этот профиль при запуске. При смене модели потребитель продолжает использовать `SITE_RELEVANCE`, пока сохраняются версия и семантика контракта.
 
-The runtime uses the same Python 3.13.7 Debian Bookworm base as the builder,
-but copies only the locked application environment. Poetry, its build-only
-dependencies, pip and setuptools are excluded from runtime. Build and test
-stages continue to use pinned Poetry 2.2.1.
-The unused distribution SQLite library is excluded from runtime. The opaque
-provider has no SQL interface or durable database; owner storage is independent.
+Каждый вызов отправляет самостоятельный запрос и получает ответ целиком. Инструменты, потоковая выдача, фоновый режим и продолжение по сохранённому ответу отключены. Переданные материалы обрабатываются как данные. Сервис принимает один объект, строго соответствующий схеме структурированного ответа.
 
-One upstream inference is active at a time. An overlapping inference returns
-HTTP 503 `PROVIDER_BUSY` immediately without a second API call or an internal
-waiting queue. The functional owner retains retry responsibility. Timeouts and
-transport failures release the capacity for subsequent requests.
+Параметр `store=false` задаёт режим вызова API без сохранения состояния. Политику нулевого хранения данных (ZDR) и требования к региону хранения проверяют на уровне проекта у поставщика API перед допуском.
 
-Local readiness validates immutable configuration and a non-placeholder secret
-without performing a billable upstream probe. Docker healthcheck requires the
-serving process's initialized inference state, a live process and the bound
-local port; a listening port with blocked configuration is unhealthy. Its
-readiness requires current TLS identity and a producer marker no older than
-five seconds. The marker is cleared at startup and shutdown, and the health CLI never
-initializes inference or reads a key. Provider quota, model access and
-semantic quality require a bounded live evaluation. Production use additionally
-requires an immutable signed image digest, SBOM, provenance, mTLS identities and
-an explicit Advance Screening quality-admission decision.
+## Готовность и выпуск
+
+Проверка безопасности охватывает основной непрозрачный интерфейс при запуске без прав `root`, с файловой системой только для чтения, без дополнительных возможностей ядра Linux и с запретом повышения привилегий. Владелец проверяет эти условия при развёртывании. Допуск блокируется при изменении проверенных исходников или зависимостей либо при наличии нерассмотренных результатов уровня `HIGH` или `CRITICAL`. Для подписи выпуска требуются успешная проверка точной версии из ветки `main` и сканирование опубликованного образа нативной архитектуры по его хешу. Исходные результаты и решения сохраняются. [Проверенный профиль исполнения](security/runtime-profile.json) · [Проверка исходников для семантической версии 2](https://github.com/sapogov1978/AELEV-advance-screening-provider/blob/e20f102cc725999189f68830bc7f107c581616cf/docs/audit/runtime-security-semantic-v2-20261124.md) · [Проверка приёма сертификатов владельца](https://github.com/sapogov1978/AELEV-advance-screening-provider/blob/e20f102cc725999189f68830bc7f107c581616cf/docs/audit/runtime-security-20261124.md) · [Ранее рассмотренные CVE](https://github.com/sapogov1978/AELEV-advance-screening-provider/blob/e20f102cc725999189f68830bc7f107c581616cf/docs/audit/runtime-security-20261111.md)
+
+Рабочий образ использует ту же базу Python 3.13.7 на Debian Bookworm, что и сборка, и содержит только среду приложения с закреплёнными зависимостями. Poetry, его сборочные зависимости, `pip`, `setuptools` и неиспользуемая библиотека SQLite из дистрибутива исключены из рабочего образа. Сборка и тесты продолжают использовать Poetry 2.2.1. Провайдер не предоставляет интерфейс SQL и не ведёт долговременную базу данных. Хранилище владельца работает отдельно.
+
+К внешнему API допускается одно активное вычисление. При одновременном запросе провайдер сразу возвращает HTTP 503 `PROVIDER_BUSY` без второго вызова API и без ожидания во внутренней очереди. Повторы ведёт функциональный владелец. Истечение срока ожидания и сбои транспорта освобождают место для следующих запросов.
+
+Локальная проверка готовности подтверждает неизменяемую конфигурацию и наличие ключа вместо заполнителя. Она проходит без платного вызова внешнего API. Для успешной проверки Docker нужны инициализированное состояние вычислений, работающий процесс и открытый локальный порт. Заблокированная конфигурация означает неготовность даже при открытом порте. Проверка требует действующих материалов TLS и отметки готовности от обслуживающего процесса давностью не более пяти секунд. Отметка удаляется при запуске и остановке. Команда проверки готовности не запускает вычисления и не читает ключ. Квоту, доступ к модели и качество выводов проверяют ограниченной оценкой на реальных материалах. Для рабочей среды дополнительно требуются подписанный образ, закреплённый по хешу, ведомость компонентов (SBOM), подтверждение происхождения, удостоверения mTLS и явный допуск по качеству от Advance Screening.
