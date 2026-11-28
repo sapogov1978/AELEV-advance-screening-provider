@@ -23,13 +23,22 @@ from aelev_advance_screening_provider.engine import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-DIGEST = "sha256:86f668d8bbf64a0eb88127e2740f1f94fbec0514f99d607494509661acbed982"
+DIGEST = "sha256:8ed36f0b3e3feccd016a12451ab879c9603dfea318c5a092cff3cd7b8c398c63"
+MODEL_INPUT: dict[str, Any] = {
+    "unit": "SITE",
+    "semantic_profile": "site-relevance-evidence-v2",
+    "policy_ref": "sha256:" + "1" * 64,
+    "observed_at": "2026-11-24T00:00:00Z",
+    "documents": [],
+}
 OUTPUT: dict[str, object] = {
     "outcome": "REVIEW",
     "model_response": {
         "matches_policy": None,
         "relevance_score": None,
         "rationale": "The bounded material is insufficient.",
+        "site_state": "UNKNOWN",
+        "activity_evidence": [],
     },
     "reason_codes": ["EVIDENCE_INCOMPLETE"],
     "confidence": None,
@@ -72,7 +81,7 @@ def envelope(**changes: object) -> dict[str, object]:
         "task": "SITE_RELEVANCE",
         "request_id": "decision-1",
         "release_digest": DIGEST,
-        "input": {"unit": "SITE", "documents": []},
+        "input": MODEL_INPUT,
     }
     value.update(changes)
     return value
@@ -83,7 +92,9 @@ def test_lock_prompt_and_neutral_release_are_exact() -> None:
     assert profile.model == "gpt-6.1-sol"
     assert profile.endpoint == "https://api.openai.com/v1/responses"
     assert release_digest(ROOT / "release.json") == DIGEST
-    assert "openai" not in json.loads((ROOT / "release.json").read_text())
+    descriptor = json.loads((ROOT / "release.json").read_text())
+    assert descriptor["semantic_contract_version"] == 2
+    assert "openai" not in descriptor
 
 
 def test_placeholder_is_not_a_credential(tmp_path: Path) -> None:
@@ -115,15 +126,15 @@ def test_responses_request_is_stateless_structured_and_provider_owned() -> None:
         assert payload["reasoning"] == {"effort": "medium"}
         assert payload["text"]["format"]["strict"] is True
         assert "tools" not in payload and "previous_response_id" not in payload
+        assert payload["max_output_tokens"] == 8192
         assert json.loads(payload["input"][0]["content"][0]["text"]) == {
-            "unit": "SITE",
-            "documents": [],
+            "current_input": MODEL_INPUT
         }
         return api_response(OUTPUT)
 
     engine = Engine(settings(), httpx.MockTransport(respond))
     try:
-        assert engine.infer({"unit": "SITE", "documents": []}) == OUTPUT
+        assert engine.infer(MODEL_INPUT) == OUTPUT
     finally:
         engine.close()
 

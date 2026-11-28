@@ -4,15 +4,15 @@
   "provider": "openai",
   "selected_at": "2026-11-09",
   "selection_policy": "OPERATOR_APPROVED_OPAQUE_REMOTE_API",
-  "execution_ref": "openai-responses@sha256:5768c18fd0ca951513a0acd376bf4f1d67cdeac5ee7e84b35381663313785539",
+  "execution_ref": "openai-responses@sha256:bf44152411a332cf68ae253b35595dc3f2d0a67aedac40509b065909922e911d",
   "api": {
     "endpoint": "https://api.openai.com/v1/responses",
     "model": "gpt-6.1-sol",
     "reasoning_effort": "medium",
     "max_output_tokens": 8192,
     "store": false,
-    "prompt_profile": "site-relevance-v1",
-    "prompt_sha256": "db151a2ef41ac66693eaad3f6250ecc6fc8c53f2e53307b9eb592391a029d8a7"
+    "prompt_profile": "site-relevance-v2",
+    "prompt_sha256": "88ce6466263fae5de9818abd0aaaabd2ecf135141197f173c5151d173dcbe6d4"
   },
   "transport": {
     "mode": "direct-https",

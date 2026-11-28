@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "profile": "opaque-python-provider-bookworm-v1",
-  "reviewed_at": "2026-11-24T10:39:49.836101+00:00",
-  "scope": "Current owner-managed PEM/lifecycle receiver source reviewed on 2026-11-24; see docs/audit/runtime-security-20261124.md. No new image scan, signature, live quality or production issuer admission is claimed. Historical restricted-runtime baseline (not qualification of this rebuilt image): Default opaque mTLS entrypoint, corrected current-handshake admission under ADR-0002; Python 3.13.7 / Debian Bookworm, UID 10001, read-only root, zero capabilities and no-new-privileges. Source/TLS review: docs/audit/runtime-security-20261113.md. Existing exact CVE/package conditions remain mandatory. Not general-purpose OS use or platform/site admission.",
+  "reviewed_at": "2026-11-24T21:13:47+00:00",
+  "scope": "Current unreleased semantic-contract-v2 source review on 2026-11-24, including owner-collected long-URL compatibility and existing total-envelope byte budgets; see docs/audit/runtime-security-semantic-v2-20261124.md. This pins current input/output validation, prompt and request data separation. Earlier independent source pins and the first built v2 image do not qualify this correction; refreshed review and new-image gates remain required. No new image scan, signature, live quality or production issuer admission is claimed. Existing owner-managed PEM/lifecycle review remains scoped in docs/audit/runtime-security-20261124.md. Historical restricted-runtime baseline (not qualification of this rebuilt image): Default opaque mTLS entrypoint, corrected current-handshake admission under ADR-0002; Python 3.13.7 / Debian Bookworm, UID 10001, read-only root, zero capabilities and no-new-privileges. Source/TLS review: docs/audit/runtime-security-20261113.md. Existing exact CVE/package conditions remain mandatory. Not general-purpose OS use or platform/site admission.",
   "python_version": "3.13.7",
   "application_sources_sha256": {
     "src/aelev_advance_screening_provider/__init__.py": "d59254a7f613e77386f4e7737d65ec1dfa278460097e86ec8f719eda3f78c892",
     "src/aelev_advance_screening_provider/__main__.py": "cd7aaef258be016c8342b4c5fc18af1f3e05d723407328e6da91a8b83b3c966b",
     "src/aelev_advance_screening_provider/app.py": "722fa62e4134f50fee481a82032ae469a95c7bacfbb1791e746174580d21bed7",
-    "src/aelev_advance_screening_provider/contract.py": "099726baff0ff70f499781edd0a8de1beb785ab312cb59a594c21c15b85de4b2",
-    "src/aelev_advance_screening_provider/engine.py": "10d0d77f53f24d78dafeac0028b49eeae49722342b6443f2642f7ebd803a706c",
+    "src/aelev_advance_screening_provider/contract.py": "fdcafe4136346d69f81cf705af250549e9408df8cc804bcc81e96f11d7b7fc9e",
+    "src/aelev_advance_screening_provider/engine.py": "084754699e0284312e28af211637e2d04664ad00da1ea77ac90054eff0b318b4",
     "src/aelev_advance_screening_provider/health.py": "d2ed9b371e47b2c618c642bc4aadbbffa8701d2468bbc938047c83f44ba4aaa0",
     "src/aelev_advance_screening_provider/tls_identity.py": "d4e1e3b4c3747c3597d958fa9d6907b8066a3dd0e97bae52530ef8447e4a0b97",
     "src/aelev_advance_screening_provider/tls_server.py": "5365715854cd85fc0ff4d29813193197fd83b11ec31b1847a7cad53d66b272e4"
   },
   "dependency_lock_sha256": "5f69f6ec0ae7ca9daa3514d76b70efc1e6891d68ce3c31370b9993a0e3bce22b",
-  "provider_lock_sha256": "9b4001b4327f5f0b1258346f44efa0ac82ccc7ba6e68a0174cb9abc4693fee83",
+  "provider_lock_sha256": "78697c4c125a92362382beec60b02f38e570bd81db092f939ded86254e4652c0",
   "runtime_dependencies": {
     "annotated-doc": "0.0.5",
     "annotated-types": "0.8.0",
@@ -42,7 +42,7 @@
     "decision": "CURRENT_HANDSHAKE_TRUST_AND_PEER_LIFECYCLE_REVIEWED",
     "record": "docs/adr/0002-session-trust-lifecycle.md",
     "new_dependencies": false,
-    "inference_and_media_sources_unchanged": true,
-    "scope": "Default mTLS entrypoint. Every HTTP dispatch requires the actual handshake context still be current; a changed or withdrawn generation fails before inference. Initial SNI callback context remains retained. Model, prompt, media, dependency locks and CVE-specific exclusions remain unchanged; runtime controls, exact-image scans and effective CA checks are mandatory."
+    "inference_and_media_sources_unchanged": false,
+    "scope": "Default mTLS entrypoint is unchanged by semantic contract v2. Every HTTP dispatch requires the actual handshake context still be current; a changed or withdrawn generation fails before inference. Initial SNI callback context remains retained. The prompt, semantic validation and request content separation change under ADR-0004; model, transport, media handling, dependencies and CVE-specific exclusions remain unchanged. Runtime controls, exact-image scans and effective CA checks are mandatory."
   }
 }

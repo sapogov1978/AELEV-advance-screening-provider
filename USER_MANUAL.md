@@ -72,6 +72,23 @@ configuration.
 
 ## Admission
 
+A current request uses [semantic contract 2](contracts/site-relevance-evidence-v2.json)
+and the exact new descriptor digest. Supply actual `policy_ref` separately from
+any derived thematic profile digest, collection `observed_at` with timezone and
+`semantic_profile=site-relevance-evidence-v2`. Documents remain `{url,text}`.
+The output's activity gate rejects confirmed closed sites, reviews unknown
+activity and permits ACCEPT only for ACTIVE/thematically matching material.
+An older document date alone is not a shutdown notice. Activity quotations must
+come from those current documents; feedback examples are not sources.
+
+To use quality feedback, the owner selects only approved, non-revoked records
+for the exact current policy and sends the bounded optional object from the
+schema. Do not rewrite all prior human rejections into a single model label.
+Multiple `correct_labels` can describe the approved acceptable set. Examples
+guide a new inference; they never force a current result or trigger retrieval.
+The owner persists approval/revocation and actual inference/evaluation records;
+this provider does not gain an operator database or API.
+
 A healthy process proves only local configuration. Run representative
 site-relevance evals with the exact image/model/prompt, review failures and
 record the approved scope in the functional owner's admission record.

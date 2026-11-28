@@ -35,6 +35,54 @@ Inference output contains `outcome` (`ACCEPT`, `REJECT` or `REVIEW`), a bounded
 `confidence`. Advance Screening remains the only component allowed to apply
 that result.
 
+## Semantic contract 2
+
+The neutral descriptor declares `semantic_contract_version:2`; the opaque
+envelope remains schema 1. The [public schema](contracts/site-relevance-evidence-v2.json)
+and [compatibility fixtures](contracts/fixtures/) define the current input/output.
+Input requires `unit=SITE`, `semantic_profile=site-relevance-evidence-v2`, an
+actual PMS `policy_ref` (`sha256:...`), timezone-aware `observed_at`, and current
+`documents=[{url,text}]`. Existing policy, site_url and coverage data are retained.
+The collection time is not a document publication date and its age alone cannot
+classify a site as inactive. Input remains limited to 1 MiB.
+
+`model_response` has exactly its previous `matches_policy`, `relevance_score`,
+`rationale` plus `site_state=ACTIVE|CLOSED|UNKNOWN` and `activity_evidence`.
+Confirmed stopped/inactive activity is CLOSED and requires REJECT even when the
+topic matches. UNKNOWN requires REVIEW. ACCEPT requires ACTIVE and
+`matches_policy=true`. Opposed facts or an old product superseded by a distinct
+current operation require care; an old copyright/article date alone proves
+neither closure nor current operations. Contradictions fail validation, without
+coercing or replacing the model's decision.
+
+ACTIVE/CLOSED require 1–4 evidence objects, exactly `{evidence_url,excerpt}`;
+UNKNOWN may use an empty list. Each URL exactly matches a current document and
+the nonempty excerpt is a case-sensitive literal substring after whitespace-only
+collapse. Current-document and evidence URLs use the existing 1 MiB total
+input/output envelope budgets, without a separate 2048-character restriction;
+they are never truncated or silently dropped. Feedback URLs retain their
+2048-character bound. Excerpt length is at most 2000. No raw-document
+digest is claimed. The quote check verifies provenance, not factual correctness
+of the model's interpretation; real-material/human evaluation remains required.
+
+Optional `quality_feedback` has exactly `{schema_version:1,policy_ref,examples}`.
+The exact ref must match current input.policy_ref; the semantic-profile digest
+is not a substitute. It contains at most 4 examples and at most 32768 bytes of
+compact UTF-8 JSON, within the unchanged total input limit. Each example is
+exactly `{case_id,input:{url,material_digest,excerpt},correct_labels,reason}`.
+case_id values are unique. correct_labels is a unique list of 1–3 existing AS
+outcomes. Only the functional owner supplies approved/non-revoked examples.
+The provider validates shape/scope/budget, not a new approval authority. Feedback
+is a separate user-data content block, never system instructions, current
+evidence, a URL-match shortcut or an operator decision override. A prior human
+rejection does not automatically prove the corrected label of every case.
+
+Prompt `site-relevance-v2`, its SHA and execution_ref are provider-owned and
+locked. The descriptor's new semantic version makes the release digest distinct
+without disclosing model identity. Model, medium reasoning, 8192-token budget,
+store=false, no-tools behavior, deadlines, one-inference capacity, dependencies,
+TLS and owner queue responsibilities are unchanged.
+
 ## OpenAI execution
 
 [provider.lock.json](provider.lock.json) pins the Responses endpoint, model,
@@ -50,7 +98,8 @@ Those account-level properties remain admission gates.
 ## Readiness and release
 
 Security admission uses the [reviewed runtime profile](security/runtime-profile.json)
-and [current source review](docs/audit/runtime-security-20261124.md), retaining
+and [current semantic source review](docs/audit/runtime-security-semantic-v2-20261124.md), retaining
+the [owner-PKI receiver review](docs/audit/runtime-security-20261124.md) and
 the earlier [CVE-specific evidence](docs/audit/runtime-security-20261111.md). It is scoped
 to the default opaque entrypoint under non-root, read-only, no-capabilities and
 no-new-privileges conditions. The owner verifies those conditions at deployment.

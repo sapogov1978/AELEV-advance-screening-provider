@@ -1,5 +1,29 @@
 # Changelog
 
+- 2026-11-28: keep generated Graphify graphs, query memory and caches local
+  under ignored `graphify-out/`; no runtime, model or contract change.
+
+- 2026-11-24: removed the new semantic-v2 2048-character restriction from
+  current-document and activity-evidence URLs so existing owner-collected URLs
+  remain accepted. The existing 1 MiB input/output envelope budgets still apply;
+  feedback URLs remain bounded to 2048. No URL truncation, document omission,
+  model/lock, TLS or dependency change. This unreleased correction retains the
+  neutral semantic-v2 descriptor digest; previous source/image review pins do
+  not qualify the corrected image.
+
+- 2026-11-24: site-relevance semantic contract v2 distinguishes ACTIVE, CLOSED
+  and UNKNOWN site activity from thematic relevance. Confirmed CLOSED requires
+  REJECT, UNKNOWN requires REVIEW, and ACCEPT requires ACTIVE plus a policy
+  match; contradictory outputs are rejected, never relabeled. Literal activity
+  evidence binds only current owner documents. Optional owner-approved feedback
+  is scoped to the exact PMS policy ref and bounded to four cases/32 KiB;
+  examples never become evidence or override a current decision. The opaque
+  envelope remains version1 and model, reasoning, dependencies, TLS and queue
+  ownership are unchanged. Offline contract checks are separate from real-model
+  quality, new-image security and owner admission. Current source/lock security
+  pins and a separate source-review record follow this change; historical image
+  evidence remains unchanged and independent semantic peer review is pending.
+
 - 2026-11-24: replaced the identity-agent delivery receiver with explicit owner-managed `pem-files-v1` and the existing ADR-0166 full-set lifecycle report. Exact peer mTLS, key/chain/purpose checks, hot reload and session trust remain. Owner settings/report IDs are explicit, with no global filename, issuer access, new dependency, model/prompt or opaque contract change. Real-TLS fixtures cover lifecycle failures and rotation; new source/image security admission remains separate.
 
 ## Unreleased

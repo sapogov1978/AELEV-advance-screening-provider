@@ -1,0 +1,22 @@
+{
+  "fixture_only": true,
+  "input": {
+    "unit": "SITE",
+    "semantic_profile": "site-relevance-evidence-v2",
+    "policy_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "observed_at": "2026-11-24T00:00:00Z",
+    "documents": [{"url": "https://source.example/", "text": "Current operations remain available. Last article update: 2018."}]
+  },
+  "output": {
+    "outcome": "ACCEPT",
+    "model_response": {
+      "matches_policy": true,
+      "relevance_score": 90,
+      "rationale": "The supplied current-operations statement supports activity; the older article date alone does not prove closure.",
+      "site_state": "ACTIVE",
+      "activity_evidence": [{"evidence_url": "https://source.example/", "excerpt": "Current operations remain available."}]
+    },
+    "reason_codes": ["CURRENT_ACTIVITY_AND_POLICY_MATCH"],
+    "confidence": null
+  }
+}

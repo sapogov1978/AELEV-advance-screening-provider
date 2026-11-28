@@ -1,0 +1,22 @@
+{
+  "fixture_only": true,
+  "input": {
+    "unit": "SITE",
+    "semantic_profile": "site-relevance-evidence-v2",
+    "policy_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "observed_at": "2026-11-24T00:00:00Z",
+    "documents": []
+  },
+  "output": {
+    "outcome": "REVIEW",
+    "model_response": {
+      "matches_policy": null,
+      "relevance_score": null,
+      "rationale": "No current site material was supplied, so activity and relevance are unknown.",
+      "site_state": "UNKNOWN",
+      "activity_evidence": []
+    },
+    "reason_codes": ["SITE_ACTIVITY_UNKNOWN"],
+    "confidence": null
+  }
+}

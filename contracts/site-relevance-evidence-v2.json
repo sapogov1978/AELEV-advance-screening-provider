@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Advance Screening site relevance evidence v2",
+  "$defs": {
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "text"],
+      "properties": {
+        "url": {"type": "string", "minLength": 1},
+        "text": {"type": "string"}
+      }
+    },
+    "quality_feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "policy_ref", "examples"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "policy_ref": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "examples": {
+          "type": "array", "maxItems": 4,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["case_id", "input", "correct_labels", "reason"],
+            "properties": {
+              "case_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"},
+              "input": {
+                "type": "object", "additionalProperties": false,
+                "required": ["url", "material_digest", "excerpt"],
+                "properties": {
+                  "url": {"type": "string", "minLength": 1, "maxLength": 2048},
+                  "material_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                  "excerpt": {"type": "string", "minLength": 1, "maxLength": 8192}
+                }
+              },
+              "correct_labels": {
+                "type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true,
+                "items": {"type": "string", "enum": ["ACCEPT", "REJECT", "REVIEW"]}
+              },
+              "reason": {"type": "string", "minLength": 1, "maxLength": 2000}
+            }
+          }
+        }
+      },
+      "$comment": "At most 32768 bytes in compact UTF-8 JSON. policy_ref must exactly equal the current input.policy_ref; case_id values are unique. Only the owner supplies approved, non-revoked examples. These examples are guidance, never evidence or an override for the current decision."
+    },
+    "input": {
+      "type": "object",
+      "required": ["unit", "semantic_profile", "policy_ref", "observed_at", "documents"],
+      "properties": {
+        "unit": {"const": "SITE"},
+        "semantic_profile": {"const": "site-relevance-evidence-v2"},
+        "policy_ref": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "observed_at": {"type": "string", "format": "date-time", "maxLength": 128},
+        "documents": {"type": "array", "items": {"$ref": "#/$defs/document"}},
+        "quality_feedback": {"$ref": "#/$defs/quality_feedback"}
+      },
+      "additionalProperties": true,
+      "$comment": "Existing policy, coverage and site_url data remain owner-owned. The total existing input envelope limit remains 1 MiB; current document URLs have no separate 2048-character restriction. Feedback URLs retain their own 2048 bound. observed_at is an owner-supplied collection reference, not proof that an old dated page is inactive."
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "model_response", "reason_codes", "confidence"],
+      "properties": {
+        "outcome": {"type": "string", "enum": ["ACCEPT", "REJECT", "REVIEW"]},
+        "model_response": {
+          "type": "object", "additionalProperties": false,
+          "required": ["matches_policy", "relevance_score", "rationale", "site_state", "activity_evidence"],
+          "properties": {
+            "matches_policy": {"type": ["boolean", "null"]},
+            "relevance_score": {"type": ["integer", "null"], "minimum": 0, "maximum": 100},
+            "rationale": {"type": "string", "minLength": 1, "maxLength": 2000},
+            "site_state": {"type": "string", "enum": ["ACTIVE", "CLOSED", "UNKNOWN"]},
+            "activity_evidence": {
+              "type": "array", "maxItems": 4,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["evidence_url", "excerpt"],
+                "properties": {
+                  "evidence_url": {"type": "string", "minLength": 1},
+                  "excerpt": {"type": "string", "minLength": 1, "maxLength": 2000}
+                }
+              }
+            }
+          }
+        },
+        "reason_codes": {
+          "type": "array", "minItems": 1, "maxItems": 16,
+          "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"}
+        },
+        "confidence": {"type": ["integer", "null"], "minimum": 0, "maximum": 100}
+      },
+      "$comment": "CLOSED requires REJECT; UNKNOWN requires REVIEW; ACCEPT requires ACTIVE and matches_policy=true. ACTIVE/CLOSED require at least one activity evidence item. Every evidence URL must exactly match a current input document; its excerpt must be a case-sensitive literal substring after collapsing whitespace only. Evidence URLs use the total 1 MiB output envelope budget without a separate 2048-character limit. Feedback is never a current document. This verifies evidence binding, not the factual correctness of the model's activity interpretation."
+    }
+  }
+}

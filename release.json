@@ -1,1 +1,1 @@
-{"admission":"NOT_ADMITTED","admission_scopes":[],"capabilities":["INFERENCE"],"owner":"advance-screening","schema_version":1,"task":"SITE_RELEVANCE"}
+{"admission":"NOT_ADMITTED","admission_scopes":[],"capabilities":["INFERENCE"],"owner":"advance-screening","schema_version":1,"semantic_contract_version":2,"task":"SITE_RELEVANCE"}

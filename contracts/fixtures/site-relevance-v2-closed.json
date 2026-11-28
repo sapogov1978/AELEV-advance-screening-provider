@@ -1,0 +1,24 @@
+{
+  "fixture_only": true,
+  "input": {
+    "unit": "SITE",
+    "semantic_profile": "site-relevance-evidence-v2",
+    "policy_ref": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "observed_at": "2026-11-24T00:00:00Z",
+    "policy": {"subject_area": "Public research and institutional information"},
+    "site_url": "https://source.example/",
+    "documents": [{"url": "https://source.example/", "text": "This project ceased all operations in 2025. Its earlier public research remains available as an archive."}]
+  },
+  "output": {
+    "outcome": "REJECT",
+    "model_response": {
+      "matches_policy": true,
+      "relevance_score": 95,
+      "rationale": "The topic matches, but the supplied notice explicitly says all operations ceased.",
+      "site_state": "CLOSED",
+      "activity_evidence": [{"evidence_url": "https://source.example/", "excerpt": "This project ceased all operations in 2025."}]
+    },
+    "reason_codes": ["SITE_CONFIRMED_INACTIVE"],
+    "confidence": null
+  }
+}

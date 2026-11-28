@@ -13,7 +13,7 @@ from typing import Any, cast
 
 import httpx
 
-from .contract import validate_output
+from .contract import validate_activity_evidence, validate_input, validate_output
 
 ENDPOINT = "https://api.openai.com/v1/responses"
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,7 +33,13 @@ OUTPUT_FORMAT = {
             "model_response": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["matches_policy", "relevance_score", "rationale"],
+                "required": [
+                    "matches_policy",
+                    "relevance_score",
+                    "rationale",
+                    "site_state",
+                    "activity_evidence",
+                ],
                 "properties": {
                     "matches_policy": {"type": ["boolean", "null"]},
                     "relevance_score": {
@@ -41,7 +47,31 @@ OUTPUT_FORMAT = {
                         "minimum": 0,
                         "maximum": 100,
                     },
-                    "rationale": {"type": "string", "maxLength": 2000},
+                    "rationale": {"type": "string", "minLength": 1, "maxLength": 2000},
+                    "site_state": {
+                        "type": "string",
+                        "enum": ["ACTIVE", "CLOSED", "UNKNOWN"],
+                    },
+                    "activity_evidence": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["evidence_url", "excerpt"],
+                            "properties": {
+                                "evidence_url": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                },
+                                "excerpt": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 2000,
+                                },
+                            },
+                        },
+                    },
                 },
             },
             "reason_codes": {
@@ -141,6 +171,7 @@ def release_digest(path: Path) -> str:
         "capabilities": ["INFERENCE"],
         "owner": "advance-screening",
         "schema_version": 1,
+        "semantic_contract_version": 2,
         "task": "SITE_RELEVANCE",
     }:
         raise RuntimeError("PROVIDER_RELEASE_INVALID")
@@ -218,20 +249,37 @@ class Engine:
         self._client.close()
 
     def infer(self, model_input: dict[str, Any]) -> dict[str, object]:
+        validate_input(model_input)
+        current = dict(model_input)
+        feedback = current.pop("quality_feedback", None)
+        content = [
+            {
+                "type": "input_text",
+                "text": json.dumps(
+                    {"current_input": current},
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ),
+            }
+        ]
+        if feedback is not None:
+            content.append(
+                {
+                    "type": "input_text",
+                    "text": json.dumps(
+                        {"approved_quality_feedback": feedback},
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    ),
+                }
+            )
         payload = {
             "model": self.settings.profile.model,
             "instructions": self.settings.prompt,
             "input": [
                 {
                     "role": "user",
-                    "content": [
-                        {
-                            "type": "input_text",
-                            "text": json.dumps(
-                                model_input, ensure_ascii=False, separators=(",", ":")
-                            ),
-                        }
-                    ],
+                    "content": content,
                 }
             ],
             "reasoning": {"effort": self.settings.profile.reasoning_effort},
@@ -288,7 +336,9 @@ class Engine:
                     texts.append(cast(str, content["text"]))
             if len(texts) != 1:
                 raise ProviderUnavailable("PROVIDER_RUNTIME_RESPONSE_INVALID")
-            return validate_output(json.loads(texts[0]))
+            output = validate_output(json.loads(texts[0]))
+            validate_activity_evidence(output, model_input)
+            return output
         except (ValueError, RuntimeError) as error:
             if isinstance(error, ProviderUnavailable):
                 raise

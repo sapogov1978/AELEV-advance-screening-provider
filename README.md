@@ -8,9 +8,27 @@ opaque port.
 
 The active transport uses [owner-managed mTLS](docs/adr/0003-owner-managed-mtls-lifecycle.md)
 with `pem-files-v1`, exact peer identities and the existing fresh owner
-certificate-lifecycle report. Runtime has no identity-agent dependency. Model,
-prompt and opaque contract are unchanged; rebuilt-source/image admission remains
-a separate gate.
+certificate-lifecycle report. Runtime has no identity-agent dependency.
+The opaque envelope remains version 1; semantic contract 2 is described below.
+Rebuilt-source/image admission remains a separate gate.
+
+## Current semantic contract
+
+[Site-relevance evidence v2](contracts/site-relevance-evidence-v2.json) requires
+the actual owner `policy_ref`, `observed_at` and
+`semantic_profile=site-relevance-evidence-v2`. The model distinguishes ACTIVE,
+CLOSED and UNKNOWN activity separately from topical relevance. CLOSED requires
+REJECT; UNKNOWN requires REVIEW; ACCEPT requires ACTIVE and a policy match.
+An earlier date alone does not establish inactivity. Activity evidence must
+quote the current supplied document at its exact URL. Contradictory or unbound
+results fail validation; the provider never relabels them.
+
+Optional approved feedback is limited to four examples/32 KiB and the same
+actual PMS policy ref. It is separate guidance, never current-site evidence or
+an operator override. The owner controls approval and revocation. Public
+[fixtures](contracts/fixtures/) demonstrate schema compatibility only, not model
+quality. Prompt v1 and historical release reports retain their original scope;
+the new prompt/release needs fresh real-material and human review.
 
 ## Historical releases
 
