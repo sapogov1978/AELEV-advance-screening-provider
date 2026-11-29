@@ -1,6 +1,6 @@
 # Выпуски и результаты проверок
 
-Отчёты аудита предыдущих выпусков хранятся в [docs/audit](audit/).
+Общий порядок и история проверок собраны в [архиве AELEV](https://github.com/sapogov1978/aelev/blob/main/docs/reports/audit/INDEX.md#advance-screening-provider).
 
 ## Проверенный образ
 
